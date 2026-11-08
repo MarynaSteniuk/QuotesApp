@@ -10,9 +10,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,7 +40,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -49,14 +55,36 @@ fun AuthScreen(
     viewModel: AuthViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     ObserveEvents(viewModel.events) { event ->
         when (event) {
             AuthEvent.NavigateToHome -> onNavigateToHome()
+            // Показуємо снекбар з помилкою
+            is AuthEvent.ShowErrorSnackbar -> {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = getString(event.message),
+                        duration = SnackbarDuration.Short
+                    )
+                }
+            }
         }
     }
 
-    AuthContent(state = state, onAction = viewModel::onAction)
+    Box(modifier = Modifier.fillMaxSize()) {
+        AuthContent(state = state, onAction = viewModel::onAction)
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(16.dp)
+        )
+    }
 }
 
 @Composable
@@ -193,14 +221,22 @@ private fun AuthContent(
                             listOf(colors.primaryContainer, colors.secondaryContainer)
                         )
                     )
-                    .clickable { signIn() },
+                    .clickable(enabled = !state.isLoading) { signIn() },
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = stringResource(Res.string.auth_sign_in) + "  →",
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
-                    color = Color.White
-                )
+                if (state.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(Res.string.auth_sign_in) + "  →",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                        color = Color.White
+                    )
+                }
             }
         }
 

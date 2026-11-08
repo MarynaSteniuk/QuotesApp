@@ -6,6 +6,6 @@ import ua.steniuk.quotesapp.di.initKoin
 class QuotesApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        initKoin()
+        initKoin(this)
     }
 }

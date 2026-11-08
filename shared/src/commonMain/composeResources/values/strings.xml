@@ -45,4 +45,7 @@
     <string name="error_password_empty">Enter your password</string>
     <string name="error_password_short">Password must be at least 6 characters</string>
     <string name="auth_quote">“Peace begins when expectation ends.”</string>
+    <string name="error_invalid_credentials">Wrong username or password</string>
+    <string name="error_no_internet">No internet connection. Please try again</string>
+    <string name="error_unknown">Something went wrong. Please try again</string>
 </resources>

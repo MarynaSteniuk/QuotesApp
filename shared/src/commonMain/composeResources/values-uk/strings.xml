@@ -45,4 +45,7 @@
     <string name="error_password_empty">Введіть пароль</string>
     <string name="error_password_short">Пароль має містити щонайменше 6 символів</string>
     <string name="auth_quote">«Спокій починається там, де закінчуються очікування.»</string>
+    <string name="error_invalid_credentials">Неправильне ім’я користувача або пароль</string>
+    <string name="error_no_internet">Немає підключення до інтернету. Спробуйте ще раз</string>
+    <string name="error_unknown">Щось пішло не так. Спробуйте ще раз</string>
 </resources>
