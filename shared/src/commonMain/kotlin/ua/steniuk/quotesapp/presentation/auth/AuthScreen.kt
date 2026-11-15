@@ -46,7 +46,9 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import ua.steniuk.quotesapp.presentation.common.CenteredScrollColumn
 import ua.steniuk.quotesapp.presentation.common.ObserveEvents
+import ua.steniuk.quotesapp.presentation.common.isTwoPaneLayout
 import ua.steniuk.quotesapp.resources.*
 
 @Composable
@@ -61,7 +63,6 @@ fun AuthScreen(
     ObserveEvents(viewModel.events) { event ->
         when (event) {
             AuthEvent.NavigateToHome -> onNavigateToHome()
-            // Показуємо снекбар з помилкою
             is AuthEvent.ShowErrorSnackbar -> {
                 scope.launch {
                     snackbarHostState.showSnackbar(
@@ -95,13 +96,10 @@ private fun AuthContent(
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
 
-    val signIn = {
+    val signIn: () -> Unit = {
         focusManager.clearFocus()
         onAction(AuthAction.OnSignInClick)
     }
-
-    val title = stringResource(Res.string.auth_title)
-    val accent = stringResource(Res.string.auth_accent)
 
     val backgroundBrush = Brush.verticalGradient(
         listOf(
@@ -111,18 +109,83 @@ private fun AuthContent(
         )
     )
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundBrush)
             .systemBarsPadding()
             .imePadding()
+    ) {
+        if (isTwoPaneLayout()) {
+            AuthTwoPane(state, onAction, signIn)
+        } else {
+            AuthSinglePane(state, onAction, signIn)
+        }
+    }
+}
+
+@Composable
+private fun AuthSinglePane(
+    state: AuthState,
+    onAction: (AuthAction) -> Unit,
+    onSignIn: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(16.dp))
+        AuthHeader()
+        Spacer(Modifier.height(24.dp))
+        AuthForm(state, onAction, onSignIn)
+        Spacer(Modifier.height(20.dp))
+        AuthQuote()
+        Spacer(Modifier.height(16.dp))
+    }
+}
 
+@Composable
+private fun AuthTwoPane(
+    state: AuthState,
+    onAction: (AuthAction) -> Unit,
+    onSignIn: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxSize()) {
+        CenteredScrollColumn(
+            spacing = 24.dp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            contentPadding = PaddingValues(32.dp)
+        ) {
+            AuthHeader()
+            Column(Modifier.widthIn(max = 420.dp)) { AuthQuote() }
+        }
+
+        CenteredScrollColumn(
+            spacing = 0.dp,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            contentPadding = PaddingValues(32.dp)
+        ) {
+            Column(Modifier.widthIn(max = 480.dp)) {
+                AuthForm(state, onAction, onSignIn)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthHeader() {
+    val colors = MaterialTheme.colorScheme
+    val title = stringResource(Res.string.auth_title)
+    val accent = stringResource(Res.string.auth_accent)
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AuthIllustration()
 
         Spacer(Modifier.height(16.dp))
@@ -162,110 +225,118 @@ private fun AuthContent(
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun AuthForm(
+    state: AuthState,
+    onAction: (AuthAction) -> Unit,
+    onSignIn: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val cardShape = RoundedCornerShape(28.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(12.dp, cardShape, spotColor = colors.primary)
+            .background(colors.surfaceContainerLowest, cardShape)
+            .padding(20.dp)
+    ) {
+        FieldLabel(stringResource(Res.string.auth_username))
+        AuthTextField(
+            value = state.username,
+            onValueChange = { onAction(AuthAction.OnUsernameChange(it)) },
+            leadingEmoji = "👤",
+            isError = state.usernameError != null,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Next) }
+            )
+        )
+        ErrorMessage(state.usernameError)
+
+        Spacer(Modifier.height(16.dp))
+
+        FieldLabel(stringResource(Res.string.auth_password))
+        AuthTextField(
+            value = state.password,
+            onValueChange = { onAction(AuthAction.OnPasswordChange(it)) },
+            leadingEmoji = "🔒",
+            isError = state.passwordError != null,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { onSignIn() }
+            ),
+            visualTransformation = PasswordVisualTransformation()
+        )
+        ErrorMessage(state.passwordError)
 
         Spacer(Modifier.height(24.dp))
 
-        val cardShape = RoundedCornerShape(28.dp)
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(12.dp, cardShape, spotColor = colors.primary)
-                .background(colors.surfaceContainerLowest, cardShape)
-                .padding(20.dp)
-        ) {
-            FieldLabel(stringResource(Res.string.auth_username))
-            AuthTextField(
-                value = state.username,
-                onValueChange = { onAction(AuthAction.OnUsernameChange(it)) },
-                leadingEmoji = "👤",
-                isError = state.usernameError != null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Next
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = { focusManager.moveFocus(FocusDirection.Next) }
+                .height(56.dp)
+                .shadow(10.dp, CircleShape, spotColor = colors.primaryContainer)
+                .clip(CircleShape)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(colors.primaryContainer, colors.secondaryContainer)
+                    )
                 )
-            )
-            ErrorMessage(state.usernameError)
-
-            Spacer(Modifier.height(16.dp))
-
-            FieldLabel(stringResource(Res.string.auth_password))
-            AuthTextField(
-                value = state.password,
-                onValueChange = { onAction(AuthAction.OnPasswordChange(it)) },
-                leadingEmoji = "🔒",
-                isError = state.passwordError != null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { signIn() }
-                ),
-                visualTransformation = PasswordVisualTransformation()
-            )
-            ErrorMessage(state.passwordError)
-
-            Spacer(Modifier.height(24.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .shadow(10.dp, CircleShape, spotColor = colors.primaryContainer)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(colors.primaryContainer, colors.secondaryContainer)
-                        )
-                    )
-                    .clickable(enabled = !state.isLoading) { signIn() },
-                contentAlignment = Alignment.Center
-            ) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        text = stringResource(Res.string.auth_sign_in) + "  →",
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
-                        color = Color.White
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.primaryContainer.copy(alpha = 0.12f), RoundedCornerShape(28.dp))
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .clickable(enabled = !state.isLoading) { onSignIn() },
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(colors.surfaceContainerLowest, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("♡", color = colors.primary, fontSize = 18.sp)
+            if (state.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(Res.string.auth_sign_in) + "  →",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                    color = Color.White
+                )
             }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = stringResource(Res.string.auth_quote),
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
-                color = colors.onSurfaceVariant
-            )
         }
+    }
+}
 
-        Spacer(Modifier.height(16.dp))
+@Composable
+private fun AuthQuote() {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.primaryContainer.copy(alpha = 0.12f), RoundedCornerShape(28.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(colors.surfaceContainerLowest, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("♡", color = colors.primary, fontSize = 18.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = stringResource(Res.string.auth_quote),
+            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+            color = colors.onSurfaceVariant
+        )
     }
 }
 

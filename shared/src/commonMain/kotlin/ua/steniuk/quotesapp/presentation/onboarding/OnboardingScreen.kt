@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,7 +36,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import ua.steniuk.quotesapp.presentation.common.CenteredScrollColumn
 import ua.steniuk.quotesapp.presentation.common.ObserveEvents
+import ua.steniuk.quotesapp.presentation.common.isTwoPaneLayout
 import ua.steniuk.quotesapp.resources.*
 
 @Composable
@@ -68,6 +72,15 @@ private fun OnboardingContent(
         }
     }
 
+    val onBack: () -> Unit = {
+        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+    }
+    val onNext: () -> Unit = {
+        if (state.isLastPage) onAction(OnboardingAction.OnGetStartedClick)
+        else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+    }
+    val onSkip: () -> Unit = { onAction(OnboardingAction.OnSkipClick) }
+
     val backgroundBrush = Brush.verticalGradient(
         listOf(
             colors.background,
@@ -76,18 +89,38 @@ private fun OnboardingContent(
         )
     )
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundBrush)
             .systemBarsPadding()
+    ) {
+        if (isTwoPaneLayout()) {
+            OnboardingTwoPane(state, pagerState, onBack, onNext, onSkip)
+        } else {
+            OnboardingSinglePane(state, pagerState, onBack, onNext, onSkip)
+        }
+    }
+}
+
+@Composable
+private fun OnboardingSinglePane(
+    state: OnboardingState,
+    pagerState: PagerState,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
         OnboardingTopBar(
             currentPage = state.currentPage,
             pageCount = state.pages.size,
             isLastPage = state.isLastPage,
-            onSkip = { onAction(OnboardingAction.OnSkipClick) }
+            onSkip = onSkip
         )
 
         HorizontalPager(
@@ -102,54 +135,122 @@ private fun OnboardingContent(
             currentPage = state.currentPage
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        OnboardingButtons(
+            backEnabled = state.currentPage > 0,
+            isLastPage = state.isLastPage,
+            onBack = onBack,
+            onNext = onNext
+        )
+    }
+}
+
+@Composable
+private fun OnboardingTwoPane(
+    state: OnboardingState,
+    pagerState: PagerState,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxSize()) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) { page ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                OnboardingIllustration(state.pages[page], size = 360.dp)
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(horizontal = 32.dp, vertical = 16.dp)
         ) {
-            val backEnabled = state.currentPage > 0
+            OnboardingTopBar(
+                currentPage = state.currentPage,
+                pageCount = state.pages.size,
+                isLastPage = state.isLastPage,
+                onSkip = onSkip
+            )
 
-            Box(
+            CenteredScrollColumn(
+                spacing = 0.dp,
                 modifier = Modifier
-                    .weight(0.4f)
-                    .height(56.dp)
-                    .shadow(6.dp, CircleShape, spotColor = colors.primary)
-                    .clip(CircleShape)
-                    .background(colors.surfaceContainerLowest)
-                    .clickable(enabled = backEnabled) {
-                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-                    },
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
-                Text(
-                    text = "← " + stringResource(Res.string.btn_back),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurface.copy(alpha = if (backEnabled) 1f else 0.35f)
-                )
+                Column(Modifier.widthIn(max = 480.dp)) {
+                    OnboardingPageText(state.pages[state.currentPage])
+                }
             }
 
-            Spacer(Modifier.width(12.dp))
+            PageIndicator(
+                pageCount = state.pages.size,
+                currentPage = state.currentPage
+            )
 
-            Box(
-                modifier = Modifier
-                    .weight(0.6f)
-                    .height(56.dp)
-                    .shadow(10.dp, CircleShape, spotColor = colors.primaryContainer)
-                    .clip(CircleShape)
-                    .background(accentGradient())
-                    .clickable {
-                        if (state.isLastPage) onAction(OnboardingAction.OnGetStartedClick)
-                        else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(
-                        if (state.isLastPage) Res.string.btn_start else Res.string.btn_next
-                    ) + "  →",
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
-                    color = Color.White
-                )
-            }
+            OnboardingButtons(
+                backEnabled = state.currentPage > 0,
+                isLastPage = state.isLastPage,
+                onBack = onBack,
+                onNext = onNext
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnboardingButtons(
+    backEnabled: Boolean,
+    isLastPage: Boolean,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(0.4f)
+                .height(56.dp)
+                .shadow(6.dp, CircleShape, spotColor = colors.primary)
+                .clip(CircleShape)
+                .background(colors.surfaceContainerLowest)
+                .clickable(enabled = backEnabled, onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "← " + stringResource(Res.string.btn_back),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface.copy(alpha = if (backEnabled) 1f else 0.35f)
+            )
+        }
+
+        Spacer(Modifier.width(12.dp))
+
+        Box(
+            modifier = Modifier
+                .weight(0.6f)
+                .height(56.dp)
+                .shadow(10.dp, CircleShape, spotColor = colors.primaryContainer)
+                .clip(CircleShape)
+                .background(accentGradient())
+                .clickable(onClick = onNext),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(
+                    if (isLastPage) Res.string.btn_start else Res.string.btn_next
+                ) + "  →",
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                color = Color.White
+            )
         }
     }
 }
@@ -197,10 +298,6 @@ private fun OnboardingTopBar(
 
 @Composable
 private fun OnboardingPageContent(page: OnboardingPage) {
-    val colors = MaterialTheme.colorScheme
-    val title = stringResource(page.title)
-    val accent = stringResource(page.titleAccent)
-
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -210,6 +307,20 @@ private fun OnboardingPageContent(page: OnboardingPage) {
 
         Spacer(Modifier.height(24.dp))
 
+        OnboardingPageText(page)
+    }
+}
+
+@Composable
+private fun OnboardingPageText(page: OnboardingPage) {
+    val colors = MaterialTheme.colorScheme
+    val title = stringResource(page.title)
+    val accent = stringResource(page.titleAccent)
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Pill(background = colors.primaryContainer.copy(alpha = 0.18f)) {
             Text(page.chipEmoji, fontSize = 12.sp)
             Spacer(Modifier.width(6.dp))
@@ -249,10 +360,10 @@ private fun OnboardingPageContent(page: OnboardingPage) {
 }
 
 @Composable
-private fun OnboardingIllustration(page: OnboardingPage) {
+private fun OnboardingIllustration(page: OnboardingPage, size: Dp = 270.dp) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier.size(270.dp),
+        modifier = Modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -267,7 +378,7 @@ private fun OnboardingIllustration(page: OnboardingPage) {
         )
         Box(
             Modifier
-                .size(230.dp)
+                .size(size * 0.85f)
                 .shadow(20.dp, CircleShape, spotColor = colors.primary)
                 .background(colors.surfaceContainerLowest, CircleShape)
                 .padding(8.dp)
