@@ -31,7 +31,6 @@
     <string name="btn_start">Get Started</string>
 
     <string name="home_title">Daily Quotes</string>
-    <string name="home_placeholder">Quotes from DummyJSON will appear here in the next lab.</string>
 
     <string name="auth_chip">Your daily inspiration</string>
     <string name="auth_title">Welcome</string>
@@ -48,4 +47,7 @@
     <string name="error_invalid_credentials">Wrong username or password</string>
     <string name="error_no_internet">No internet connection. Please try again</string>
     <string name="error_unknown">Something went wrong. Please try again</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="btn_retry">Retry</string>
+    <string name="quote_select">Select a quote to read it</string>
 </resources>
