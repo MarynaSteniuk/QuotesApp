@@ -87,6 +87,29 @@ class MigrationTest {
         }
         connection.close()
     }
+
+    @Test
+    fun migrateAll_from1To4() = runTest {
+        helper.createDatabase(1).apply {
+            execSQL("INSERT INTO authors (name) VALUES ('Albert Einstein')")
+            execSQL("INSERT INTO quotes (id, text, authorName) VALUES (1, 'Life is like riding a bicycle', 'Albert Einstein')")
+            close()
+        }
+
+        val connection = helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4))
+
+        connection.querySingleRow(
+            "SELECT quotes.id, quotes.content, quotes.savedAt, authors.firstName, authors.lastName " +
+                    "FROM quotes INNER JOIN authors ON authors.name = quotes.authorName"
+        ) {
+            assertEquals(1, getLong(0))
+            assertEquals("Life is like riding a bicycle", getText(1))
+            assertEquals(0, getLong(2))
+            assertEquals("Albert", getText(3))
+            assertEquals("Einstein", getText(4))
+        }
+        connection.close()
+    }
     private fun SQLiteConnection.querySingleRow(sql: String, block: SQLiteStatement.() -> Unit) {
         prepare(sql).use { statement ->
             assertTrue(statement.step(), "Expected a row for: $sql")
