@@ -42,6 +42,23 @@ class MigrationTest {
         connection.close()
     }
 
+    @Test
+    fun migrate2To3_renamesTextToContent() = runTest {
+        helper.createDatabase(2).apply {
+            execSQL("INSERT INTO authors (name) VALUES ('Steve Jobs')")
+            execSQL("INSERT INTO quotes (id, text, authorName, savedAt) VALUES (1, 'Stay hungry, stay foolish', 'Steve Jobs', 500)")
+            close()
+        }
+
+        val connection = helper.runMigrationsAndValidate(3)
+
+        connection.querySingleRow("SELECT content, authorName, savedAt FROM quotes WHERE id = 1") {
+            assertEquals("Stay hungry, stay foolish", getText(0))
+            assertEquals("Steve Jobs", getText(1))
+            assertEquals(500, getLong(2))
+        }
+        connection.close()
+    }
     private fun SQLiteConnection.querySingleRow(sql: String, block: SQLiteStatement.() -> Unit) {
         prepare(sql).use { statement ->
             assertTrue(statement.step(), "Expected a row for: $sql")

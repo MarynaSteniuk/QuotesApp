@@ -116,7 +116,7 @@ private fun SavedQuoteItem(
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = item.quote.text,
+                text = item.quote.content,
                 style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
                 color = colors.onSurface
             )

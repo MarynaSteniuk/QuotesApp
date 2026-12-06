@@ -22,7 +22,7 @@ class AppSavedQuotesRepository(
         quoteDao.insert(
             QuoteEntity(
                 id = quote.id,
-                text = quote.quote,
+                content = quote.quote,
                 authorName = quote.author,
                 savedAt = Clock.System.now().toEpochMilliseconds(),
             )

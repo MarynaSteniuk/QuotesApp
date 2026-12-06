@@ -17,10 +17,11 @@ const val DATABASE_NAME = "quotes.db"
 
 @Database(
     entities = [AuthorEntity::class, QuoteEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3, spec = Migration2To3::class),
     ],
 )
 @ConstructedBy(QuotesDatabaseConstructor::class)

@@ -19,7 +19,7 @@ import androidx.room3.PrimaryKey
 )
 data class QuoteEntity(
     @PrimaryKey val id: Int,
-    val text: String,
+    val content: String,
     val authorName: String,
     @ColumnInfo(defaultValue = "0") val savedAt: Long = 0,
 )
