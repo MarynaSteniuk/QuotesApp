@@ -50,4 +50,8 @@
     <string name="btn_refresh">Оновити</string>
     <string name="btn_retry">Повторити</string>
     <string name="quote_select">Обери цитату, щоб прочитати її</string>
+    <string name="tab_quotes">Цитати</string>
+    <string name="tab_saved">Збережені</string>
+    <string name="saved_title">Збережені цитати</string>
+    <string name="saved_empty">Збережених цитат поки немає. Натисни ♡ біля цитати, щоб зберегти її</string>
 </resources>

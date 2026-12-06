@@ -9,8 +9,8 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import ua.steniuk.quotesapp.presentation.auth.AuthScreen
-import ua.steniuk.quotesapp.presentation.home.HomeScreen
 import ua.steniuk.quotesapp.presentation.onboarding.OnboardingScreen
+import ua.steniuk.quotesapp.presentation.tabs.TabsScreen
 
 private val navConfig = SavedStateConfiguration {
     serializersModule = SerializersModule {
@@ -47,7 +47,7 @@ fun AppNavigation(startRoute: Route) {
                 )
             }
             entry<Route.Home> {
-                HomeScreen()
+                TabsScreen()
             }
         }
     )

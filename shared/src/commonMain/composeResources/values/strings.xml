@@ -50,4 +50,8 @@
     <string name="btn_refresh">Refresh</string>
     <string name="btn_retry">Retry</string>
     <string name="quote_select">Select a quote to read it</string>
+    <string name="tab_quotes">Quotes</string>
+    <string name="tab_saved">Saved</string>
+    <string name="saved_title">Saved quotes</string>
+    <string name="saved_empty">No saved quotes yet. Tap ♡ next to a quote to save it</string>
 </resources>

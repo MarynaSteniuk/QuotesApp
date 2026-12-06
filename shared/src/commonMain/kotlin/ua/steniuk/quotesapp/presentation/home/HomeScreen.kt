@@ -20,6 +20,7 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -61,6 +63,7 @@ fun HomeScreen(
     val colors = MaterialTheme.colorScheme
 
     val quotes = viewModel.quotes.collectAsLazyPagingItems()
+    val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
 
     val navigator = rememberListDetailPaneScaffoldNavigator<Int>()
     val scope = rememberCoroutineScope()
@@ -94,11 +97,13 @@ fun HomeScreen(
                     QuotesList(
                         quotes = quotes,
                         selectedId = selectedId,
+                        savedIds = savedIds,
                         onQuoteClick = { quote ->
                             scope.launch {
                                 navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, quote.id)
                             }
-                        }
+                        },
+                        onToggleSave = viewModel::onToggleSave
                     )
                 }
             },
@@ -119,7 +124,9 @@ fun HomeScreen(
 private fun QuotesList(
     quotes: LazyPagingItems<Quote>,
     selectedId: Int?,
+    savedIds: Set<Int>,
     onQuoteClick: (Quote) -> Unit,
+    onToggleSave: (Quote) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -162,7 +169,9 @@ private fun QuotesList(
                     QuoteListItem(
                         quote = quote,
                         isSelected = quote.id == selectedId,
-                        onClick = { onQuoteClick(quote) }
+                        isSaved = quote.id in savedIds,
+                        onClick = { onQuoteClick(quote) },
+                        onToggleSave = { onToggleSave(quote) }
                     )
                 }
             }
@@ -222,7 +231,9 @@ private fun HomeTopBar(onRefresh: () -> Unit) {
 private fun QuoteListItem(
     quote: Quote,
     isSelected: Boolean,
+    isSaved: Boolean,
     onClick: () -> Unit,
+    onToggleSave: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
@@ -247,7 +258,7 @@ private fun QuoteListItem(
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.width(10.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = quote.quote,
                 style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
@@ -262,6 +273,30 @@ private fun QuoteListItem(
                 color = colors.primary
             )
         }
+        Spacer(Modifier.width(8.dp))
+        SaveButton(isSaved = isSaved, onClick = onToggleSave)
+    }
+}
+
+@Composable
+private fun SaveButton(
+    isSaved: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(colors.primaryContainer.copy(alpha = if (isSaved) 0.18f else 0.08f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (isSaved) "♥" else "♡",
+            color = colors.primary,
+            fontSize = 20.sp
+        )
     }
 }
 

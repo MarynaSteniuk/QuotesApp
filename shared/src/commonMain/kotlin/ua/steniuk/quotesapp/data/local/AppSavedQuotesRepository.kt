@@ -1,0 +1,35 @@
+package ua.steniuk.quotesapp.data.local
+
+import kotlinx.coroutines.flow.Flow
+import ua.steniuk.quotesapp.data.local.dao.AuthorDao
+import ua.steniuk.quotesapp.data.local.dao.QuoteDao
+import ua.steniuk.quotesapp.data.local.entity.AuthorEntity
+import ua.steniuk.quotesapp.data.local.entity.QuoteEntity
+import ua.steniuk.quotesapp.data.local.entity.QuoteWithAuthor
+import ua.steniuk.quotesapp.data.quotes.model.Quote
+import ua.steniuk.quotesapp.domain.saved.SavedQuotesRepository
+
+class AppSavedQuotesRepository(
+    private val authorDao: AuthorDao,
+    private val quoteDao: QuoteDao,
+) : SavedQuotesRepository {
+
+    override suspend fun saveQuote(quote: Quote) {
+        authorDao.insert(AuthorEntity(name = quote.author))
+        quoteDao.insert(
+            QuoteEntity(
+                id = quote.id,
+                text = quote.quote,
+                authorName = quote.author,
+            )
+        )
+    }
+
+    override suspend fun removeQuote(id: Int) {
+        quoteDao.deleteById(id)
+    }
+
+    override fun observeSavedIds(): Flow<List<Int>> = quoteDao.observeIds()
+
+    override fun observeSavedQuotes(): Flow<List<QuoteWithAuthor>> = quoteDao.observeQuotesWithAuthor()
+}
