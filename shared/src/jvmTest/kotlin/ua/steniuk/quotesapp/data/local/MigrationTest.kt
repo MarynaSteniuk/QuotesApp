@@ -59,6 +59,34 @@ class MigrationTest {
         }
         connection.close()
     }
+    @Test
+    fun migrate3To4_splitsAuthorNameAndKeepsQuotes() = runTest {
+        helper.createDatabase(3).apply {
+            execSQL("INSERT INTO authors (name) VALUES ('Albert Einstein')")
+            execSQL("INSERT INTO authors (name) VALUES ('Rumi')")
+            execSQL("INSERT INTO quotes (id, content, authorName, savedAt) VALUES (5, 'Imagination is everything', 'Albert Einstein', 100)")
+            execSQL("INSERT INTO quotes (id, content, authorName, savedAt) VALUES (7, 'What you seek is seeking you', 'Rumi', 200)")
+            close()
+        }
+
+        val connection = helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4))
+
+        connection.querySingleRow("SELECT firstName, lastName FROM authors WHERE name = 'Albert Einstein'") {
+            assertEquals("Albert", getText(0))
+            assertEquals("Einstein", getText(1))
+        }
+        connection.querySingleRow("SELECT firstName, lastName FROM authors WHERE name = 'Rumi'") {
+            assertEquals("Rumi", getText(0))
+            assertEquals("", getText(1))
+        }
+        connection.querySingleRow("SELECT COUNT(*) FROM quotes WHERE id IN (5, 7)") {
+            assertEquals(2, getLong(0))
+        }
+        connection.querySingleRow("SELECT COUNT(*) FROM quotes INNER JOIN authors ON authors.name = quotes.authorName") {
+            assertEquals(2, getLong(0))
+        }
+        connection.close()
+    }
     private fun SQLiteConnection.querySingleRow(sql: String, block: SQLiteStatement.() -> Unit) {
         prepare(sql).use { statement ->
             assertTrue(statement.step(), "Expected a row for: $sql")

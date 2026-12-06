@@ -17,7 +17,7 @@ const val DATABASE_NAME = "quotes.db"
 
 @Database(
     entities = [AuthorEntity::class, QuoteEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -37,6 +37,7 @@ expect object QuotesDatabaseConstructor : RoomDatabaseConstructor<QuotesDatabase
 
 fun getRoomDatabase(builder: RoomDatabase.Builder<QuotesDatabase>): QuotesDatabase {
     return builder
+        .addMigrations(MIGRATION_3_4)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

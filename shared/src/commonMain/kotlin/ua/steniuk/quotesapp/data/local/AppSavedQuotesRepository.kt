@@ -18,7 +18,13 @@ class AppSavedQuotesRepository(
 
     @OptIn(ExperimentalTime::class)
     override suspend fun saveQuote(quote: Quote) {
-        authorDao.insert(AuthorEntity(name = quote.author))
+        authorDao.insert(
+            AuthorEntity(
+                name = quote.author,
+                firstName = quote.author.substringBefore(" "),
+                lastName = quote.author.substringAfter(" ", ""),
+            )
+        )
         quoteDao.insert(
             QuoteEntity(
                 id = quote.id,
