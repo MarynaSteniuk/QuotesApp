@@ -1,0 +1,51 @@
+package ua.steniuk.quotesapp.data.local
+
+import androidx.room3.testing.MigrationTestHelper
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class MigrationTest {
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        schemaDirectoryPath = Path.of("schemas"),
+        databasePath = Files.createTempDirectory("migration-test").resolve("test.db"),
+        driver = BundledSQLiteDriver(),
+        databaseClass = QuotesDatabase::class,
+        databaseFactory = { QuotesDatabaseConstructor.initialize() },
+    )
+
+    @Test
+    fun migrate1To2_oldRowsGetDefaultSavedAt() = runTest {
+        helper.createDatabase(1).apply {
+            execSQL("INSERT INTO authors (name) VALUES ('Albert Einstein')")
+            execSQL("INSERT INTO quotes (id, text, authorName) VALUES (1, 'Life is like riding a bicycle', 'Albert Einstein')")
+            close()
+        }
+
+        val connection = helper.runMigrationsAndValidate(2)
+
+        connection.querySingleRow("SELECT text, authorName, savedAt FROM quotes WHERE id = 1") {
+            assertEquals("Life is like riding a bicycle", getText(0))
+            assertEquals("Albert Einstein", getText(1))
+            assertEquals(0, getLong(2))
+        }
+        connection.close()
+    }
+
+    private fun SQLiteConnection.querySingleRow(sql: String, block: SQLiteStatement.() -> Unit) {
+        prepare(sql).use { statement ->
+            assertTrue(statement.step(), "Expected a row for: $sql")
+            statement.block()
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package ua.steniuk.quotesapp.data.local.entity
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
@@ -20,4 +21,5 @@ data class QuoteEntity(
     @PrimaryKey val id: Int,
     val text: String,
     val authorName: String,
+    @ColumnInfo(defaultValue = "0") val savedAt: Long = 0,
 )

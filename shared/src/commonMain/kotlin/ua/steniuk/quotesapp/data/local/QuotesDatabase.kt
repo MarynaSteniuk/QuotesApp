@@ -1,5 +1,6 @@
 package ua.steniuk.quotesapp.data.local
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -16,8 +17,11 @@ const val DATABASE_NAME = "quotes.db"
 
 @Database(
     entities = [AuthorEntity::class, QuoteEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 @ConstructedBy(QuotesDatabaseConstructor::class)
 abstract class QuotesDatabase : RoomDatabase() {

@@ -8,12 +8,15 @@ import ua.steniuk.quotesapp.data.local.entity.QuoteEntity
 import ua.steniuk.quotesapp.data.local.entity.QuoteWithAuthor
 import ua.steniuk.quotesapp.data.quotes.model.Quote
 import ua.steniuk.quotesapp.domain.saved.SavedQuotesRepository
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 class AppSavedQuotesRepository(
     private val authorDao: AuthorDao,
     private val quoteDao: QuoteDao,
 ) : SavedQuotesRepository {
 
+    @OptIn(ExperimentalTime::class)
     override suspend fun saveQuote(quote: Quote) {
         authorDao.insert(AuthorEntity(name = quote.author))
         quoteDao.insert(
@@ -21,6 +24,7 @@ class AppSavedQuotesRepository(
                 id = quote.id,
                 text = quote.quote,
                 authorName = quote.author,
+                savedAt = Clock.System.now().toEpochMilliseconds(),
             )
         )
     }

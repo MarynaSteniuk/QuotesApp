@@ -29,6 +29,6 @@ interface QuoteDao {
     fun observeIds(): Flow<List<Int>>
 
     @Transaction
-    @Query("SELECT * FROM quotes ORDER BY id")
+    @Query("SELECT * FROM quotes ORDER BY savedAt DESC")
     fun observeQuotesWithAuthor(): Flow<List<QuoteWithAuthor>>
 }
