@@ -3,9 +3,9 @@ package ua.steniuk.quotesapp.data.local
 import kotlinx.coroutines.flow.Flow
 import ua.steniuk.quotesapp.data.local.dao.AuthorDao
 import ua.steniuk.quotesapp.data.local.dao.QuoteDao
-import ua.steniuk.quotesapp.data.local.entity.AuthorEntity
-import ua.steniuk.quotesapp.data.local.entity.QuoteEntity
 import ua.steniuk.quotesapp.data.local.entity.QuoteWithAuthor
+import ua.steniuk.quotesapp.data.local.mapper.toAuthorEntity
+import ua.steniuk.quotesapp.data.local.mapper.toQuoteEntity
 import ua.steniuk.quotesapp.data.quotes.model.Quote
 import ua.steniuk.quotesapp.domain.saved.SavedQuotesRepository
 import kotlin.time.Clock
@@ -18,21 +18,8 @@ class AppSavedQuotesRepository(
 
     @OptIn(ExperimentalTime::class)
     override suspend fun saveQuote(quote: Quote) {
-        authorDao.insert(
-            AuthorEntity(
-                name = quote.author,
-                firstName = quote.author.substringBefore(" "),
-                lastName = quote.author.substringAfter(" ", ""),
-            )
-        )
-        quoteDao.insert(
-            QuoteEntity(
-                id = quote.id,
-                content = quote.quote,
-                authorName = quote.author,
-                savedAt = Clock.System.now().toEpochMilliseconds(),
-            )
-        )
+        authorDao.insert(quote.toAuthorEntity())
+        quoteDao.insert(quote.toQuoteEntity(savedAt = Clock.System.now().toEpochMilliseconds()))
     }
 
     override suspend fun removeQuote(id: Int) {
